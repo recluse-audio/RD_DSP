@@ -8,7 +8,7 @@ This is ported from much of my work done in JUCE.
 Building for web assembly necessitated this.
 
 * Running the tests
-Important CLI commands in this repo: [[file:NOTES/CMD.org][NOTES/CMD.org]]
+Important CLI commands in this repo: [[file:CMD.org][CMD.org]]
 
 From this directory:
 

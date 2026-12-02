@@ -1,5 +1,6 @@
 BUILD/
 build/
+/SCRIPTS/cmd_org_run.sh
 out/
 cmake-build-*/
 

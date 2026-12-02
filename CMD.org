@@ -1,0 +1,67 @@
+#+TITLE: RD_DSP: CMD
+#+REPO: RD_DSP
+#+PATH: RD_DSP
+
+* Running Codeblocks with =C c C c=
+
+- Codeblocks run through SCRIPTS/cmd_org_run.sh
+- That entry is a symlink made by the SETUP block
+- Run SETUP once in a fresh clone
+- Full output goes to /tmp/cmd-org/rd_dsp-<name>.log
+- A short report prints in place of the output
+
+* SETUP
+#+DESC: link_cmd_org_run_into_repo.sh links the command wrapper into SCRIPTS
+#+PLAIN: Sets this repository up so every other block can run and write a log.
+#+OUTPUT: SCRIPTS/cmd_org_run.sh as a symlink that .gitignore excludes
+#+NEXT: run any other block
+#+NAME: setup
+#+KIND: manual
+#+BEGIN_SRC sh :results output verbatim :wrap example
+test -d ../RECLUSE_CMD || git clone https://github.com/recluse-audio/RECLUSE_CMD.git ../RECLUSE_CMD
+sh ../RECLUSE_CMD/SCRIPTS/link_cmd_org_run_into_repo.sh .
+#+END_SRC
+
+* BUILD
+#+DESC: rebuild_all.py removes BUILD/ and builds the Tests and RD_DSP_Standalone targets
+#+PLAIN: Builds the shared sound processing code every instrument and effect is built on.
+#+OUTPUT: BUILD/ with the Tests and RD_DSP_Standalone binaries
+#+NEXT: run the TEST block
+#+NAME: build
+#+KIND: build
+#+BEGIN_SRC sh :results output verbatim :wrap example
+sh SCRIPTS/cmd_org_run.sh build python3 SCRIPTS/rebuild_all.py
+#+END_SRC
+
+* TEST
+#+DESC: build_tests.py --run builds the Tests target and runs every Catch2 case
+#+PLAIN: Runs every check on the shared sound processing code.
+#+OUTPUT: BUILD/Tests and the files under TESTS/WAVEFORM/OUTPUT/
+#+NEXT: a failing case names its test file in the log
+#+NAME: test
+#+KIND: test
+#+BEGIN_SRC sh :results output verbatim :wrap example
+sh SCRIPTS/cmd_org_run.sh test python3 SCRIPTS/build_tests.py --run
+#+END_SRC
+
+* STANDALONE
+#+DESC: build_standalone.py builds the RD_DSP_Standalone target
+#+PLAIN: Builds a small command line program for trying the sound processing on its own.
+#+OUTPUT: BUILD/RD_DSP_Standalone
+#+NEXT: run BUILD/RD_DSP_Standalone by hand
+#+NAME: standalone
+#+KIND: prototype
+#+BEGIN_SRC sh :results output verbatim :wrap example
+sh SCRIPTS/cmd_org_run.sh standalone python3 SCRIPTS/build_standalone.py
+#+END_SRC
+
+* REGEN_SOURCE
+#+DESC: regenSource.py rewrites CMAKE/SOURCES.cmake and CMAKE/TESTS.cmake
+#+PLAIN: Updates the build file lists after a source file is added or removed.
+#+OUTPUT: CMAKE/SOURCES.cmake and CMAKE/TESTS.cmake
+#+NEXT: run the BUILD block
+#+NAME: regen_source
+#+KIND: manual
+#+BEGIN_SRC sh :results output verbatim :wrap example
+sh SCRIPTS/cmd_org_run.sh regen_source python3 SCRIPTS/regenSource.py
+#+END_SRC

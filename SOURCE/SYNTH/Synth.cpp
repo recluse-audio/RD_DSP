@@ -104,6 +104,22 @@ int Synth::getNumVoices() const noexcept
     return static_cast<int>(mSynthVoices.size());
 }
 
+int Synth::getNumActiveVoices()
+{
+    int numActive = 0;
+    for(auto& voice : mSynthVoices)
+    {
+        if(voice.isActive())
+        {
+           numActive++;
+        }
+    }
+
+    return numActive;
+}
+
+
+
 void Synth::setNumVoices(int numVoices)
 {
     // too big or too small
@@ -122,6 +138,17 @@ void Synth::setNumVoices(int numVoices)
         mSynthVoices.emplace_back(*mWavetable);
     }
 }
+
+void Synth::setGain(float gain)
+{
+    mGain = gain;
+}
+
+float Synth::getGain()
+{
+    return mGain;
+}
+
 
 SynthVoice* Synth::_findFreeVoice()
 {

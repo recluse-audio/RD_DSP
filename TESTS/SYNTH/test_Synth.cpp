@@ -611,3 +611,22 @@ TEST_CASE ("SynthVoice::process adds its voice onto the existing samples", "[Syn
 
     CHECK (alonePeak > 0.1f);
 }
+
+TEST_CASE("Synth::getNumActiveVoices() returns correct number of voices", "[Synth]")
+{
+    rd_dsp::Synth synth;
+    synth.setNumVoices(10);
+
+    constexpr double kSampleRate = 48000.0;
+    constexpr int    kBlockSize  = 256;
+    synth.prepare (kSampleRate, kBlockSize);
+
+    synth.noteOn (69, 1.0f); // 440 Hz
+
+    // create a fake processBuffer/ call process() to trigger noteOn propogation
+    int processBlockSize(32);
+    rd_dsp::RD_Buffer processBuffer (1, processBlockSize);
+    synth.process (processBuffer.getReadArray(), processBuffer.getWriteArray(), 1, processBlockSize);
+
+    REQUIRE(synth.getNumActiveVoices() == 1);
+}

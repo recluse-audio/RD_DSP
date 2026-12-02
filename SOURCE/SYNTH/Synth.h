@@ -39,16 +39,21 @@ public:
 
     void setNumVoices(int numVoices);
     int  getNumVoices() const noexcept;
+    int getNumActiveVoices();
 
     void setWavePosition(float wavePos);
     void loadWavetable(std::string tablePath);
     // synth.cpp in RECLUSE_SYNTH_WEB - wasm has no file for loadWavetable()
     void fillWithBasicShapes(int waveformSize);
+
+    void setGain(float gain);
+    float getGain();
 private:
 friend class SynthTester;
     std::unique_ptr<Wavetable> mWavetable;
     std::vector<SynthVoice> mSynthVoices;
 
+    double mGain = 1.0;
     double mSampleRate = 48000.0;
     int mBlockSize = 512;
     std::uint64_t mNextVoiceAge = 0;

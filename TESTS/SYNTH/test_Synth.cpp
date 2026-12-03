@@ -629,4 +629,39 @@ TEST_CASE("Synth::getNumActiveVoices() returns correct number of voices", "[Synt
     synth.process (processBuffer.getReadArray(), processBuffer.getWriteArray(), 1, processBlockSize);
 
     REQUIRE(synth.getNumActiveVoices() == 1);
+
+    synth.noteOn(70, 1.0f);
+    REQUIRE(synth.getNumActiveVoices() == 2);
+}
+
+TEST_CASE("Synth::getMultiVoiceGainScaleFactor() returns scaled gain based on number of active voices", "[Synth]")
+{
+
+    rd_dsp::Synth synth;
+    synth.setNumVoices(10);
+
+    constexpr double kSampleRate            = 44000.0;
+    constexpr int    kSamplesPer440HzPeriod = 100;
+    constexpr int    kOneVoiceBlockSize     = 4 * kSamplesPer440HzPeriod;
+    constexpr int    kTwoVoiceBlockSize     = 44000;
+    synth.prepare (kSampleRate, kTwoVoiceBlockSize);
+
+    // 1 voice, factor of 1.0
+    synth.noteOn (69, 1.0f);
+    REQUIRE(synth.getMultiVoiceGainScaleFactor() == 1.f);
+
+    // create a fake processBuffer/ call process() to trigger noteOn propogation
+    int processBlockSize(kOneVoiceBlockSize);
+    rd_dsp::RD_Buffer processBuffer (1, processBlockSize);
+    synth.process (processBuffer.getReadArray(), processBuffer.getWriteArray(), 1, processBlockSize);
+
+    // sine wave at 1.f gain should be this right?
+    float expectedSineRMS = 1.f / std::sqrt (2.f);
+    REQUIRE(processBuffer.getRMS(0) == Catch::Approx (expectedSineRMS).margin (1e-3));
+
+    synth.noteOn(70, 1.0f);
+    rd_dsp::RD_Buffer twoVoiceBuffer (1, kTwoVoiceBlockSize);
+    synth.process (twoVoiceBuffer.getReadArray(), twoVoiceBuffer.getWriteArray(), 1, kTwoVoiceBlockSize);
+    REQUIRE(twoVoiceBuffer.getRMS(0) == Catch::Approx(expectedSineRMS).margin(1e-2));
+    REQUIRE(synth.getMultiVoiceGainScaleFactor() == Catch::Approx (expectedSineRMS));
 }

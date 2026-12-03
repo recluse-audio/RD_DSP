@@ -48,6 +48,8 @@ public:
 
     void setGain(float gain);
     float getGain();
+
+    float getMultiVoiceGainScaleFactor();
 private:
 friend class SynthTester;
     std::unique_ptr<Wavetable> mWavetable;

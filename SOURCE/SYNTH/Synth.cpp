@@ -4,6 +4,7 @@
 #include "../WAVEFORM/WaveformFileManager.h"
 
 #include <cassert>
+#include <cmath>
 
 namespace rd_dsp
 {
@@ -26,10 +27,30 @@ void Synth::prepare (double sampleRate, int maxBlockSize)
 void Synth::process (const float* const* readPointers, float* const* writePointers,
                      int numChannels, int numSamples)
 {
+    for(int ch = 0; ch < numChannels; ch++)
+    {
+        float* channel = writePointers[ch];
+        for(int sampleIndex = 0; sampleIndex < numSamples; sampleIndex++)
+        {
+            channel[sampleIndex] = 0.f;
+        }
+    }
+
     for(auto& voice : mSynthVoices)
     {
         if(voice.isActive())
             voice.process(readPointers, writePointers, numChannels, numSamples);
+    }
+
+    float multiVoiceGain = getMultiVoiceGainScaleFactor();
+
+    for(int ch = 0; ch < numChannels; ch++)
+    {
+        float* channel = writePointers[ch];
+        for(int sampleIndex = 0; sampleIndex < numSamples; sampleIndex++)
+        {
+            channel[sampleIndex] *= multiVoiceGain;
+        }
     }
 }
 
@@ -149,6 +170,15 @@ float Synth::getGain()
     return mGain;
 }
 
+float Synth::getMultiVoiceGainScaleFactor()
+{
+    float numActiveVoices = getNumActiveVoices();
+    // avoid dividing by 0
+    if(numActiveVoices == 0)
+        return 1.f;
+
+    return 1.f / std::sqrt (numActiveVoices);
+}
 
 SynthVoice* Synth::_findFreeVoice()
 {

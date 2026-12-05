@@ -662,6 +662,7 @@ TEST_CASE("Synth::getMultiVoiceGainScaleFactor() returns scaled gain based on nu
     synth.noteOn(70, 1.0f);
     rd_dsp::RD_Buffer twoVoiceBuffer (1, kTwoVoiceBlockSize);
     synth.process (twoVoiceBuffer.getReadArray(), twoVoiceBuffer.getWriteArray(), 1, kTwoVoiceBlockSize);
-    REQUIRE(twoVoiceBuffer.getRMS(0) == Catch::Approx(expectedSineRMS).margin(1e-2));
-    REQUIRE(synth.getMultiVoiceGainScaleFactor() == Catch::Approx (expectedSineRMS));
+    float expectedTwoVoiceRMS = expectedSineRMS * std::sqrt (2.f) / 2.f;
+    REQUIRE(twoVoiceBuffer.getRMS(0) == Catch::Approx(expectedTwoVoiceRMS).margin(1e-2));
+    REQUIRE(synth.getMultiVoiceGainScaleFactor() == Catch::Approx (0.5f));
 }

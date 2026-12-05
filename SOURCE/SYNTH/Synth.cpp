@@ -177,7 +177,7 @@ float Synth::getMultiVoiceGainScaleFactor()
     if(numActiveVoices == 0)
         return 1.f;
 
-    return 1.f / std::sqrt (numActiveVoices);
+    return 1.f / numActiveVoices;
 }
 
 SynthVoice* Synth::_findFreeVoice()

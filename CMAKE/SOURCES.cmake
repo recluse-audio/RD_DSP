@@ -1,6 +1,8 @@
 set(SOURCES
     SOURCE/ENVELOPE/ADSR.cpp
     SOURCE/ENVELOPE/ADSR.h
+    SOURCE/ENVELOPE/EnvelopeHandler.cpp
+    SOURCE/ENVELOPE/EnvelopeHandler.h
     SOURCE/GAIN/Gain.cpp
     SOURCE/GAIN/Gain.h
     SOURCE/HELPERS/CsvLoader.cpp

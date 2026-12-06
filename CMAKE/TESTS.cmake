@@ -1,6 +1,7 @@
 set(TEST_SOURCES
     TESTS/BUFFER_FILLER/test_BufferFiller_fromCSV.cpp
     TESTS/ENVELOPE/test_ADSR.cpp
+    TESTS/ENVELOPE/test_EnvelopeHandler.cpp
     TESTS/GAIN/test_Gain.cpp
     TESTS/OSCILLATOR/test_Oscillator.cpp
     TESTS/PULSAR/test_Pulsar.cpp

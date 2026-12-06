@@ -5,6 +5,7 @@
 #pragma once
 
 #include "SynthVoice.h"
+#include "../ENVELOPE/ADSR.h"
 
 #include <cstdint>
 #include <memory>
@@ -50,9 +51,12 @@ public:
     float getGain();
 
     float getMultiVoiceGainScaleFactor();
+
+    ADSR& getADSR() noexcept { return *mADSR; }
 private:
 friend class SynthTester;
     std::unique_ptr<Wavetable> mWavetable;
+    std::unique_ptr<ADSR> mADSR;
     std::vector<SynthVoice> mSynthVoices;
 
     double mGain = 1.0;

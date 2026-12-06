@@ -11,6 +11,7 @@ namespace rd_dsp
 
 Synth::Synth()
     : mWavetable (std::make_unique<Wavetable>())
+    , mADSR (std::make_unique<ADSR>())
 {
     this->setNumVoices(1);
 }
@@ -156,7 +157,7 @@ void Synth::setNumVoices(int numVoices)
 
     for(int i = 0; i < numVoices; i++)
     {
-        mSynthVoices.emplace_back(*mWavetable);
+        mSynthVoices.emplace_back(*mWavetable, *mADSR);
     }
 }
 

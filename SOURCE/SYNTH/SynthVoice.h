@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "../ENVELOPE/EnvelopeHandler.h"
+
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -21,7 +23,7 @@ class RD_Buffer;
 class SynthVoice
 {
 public:
-    SynthVoice(Wavetable& waveTable);
+    SynthVoice(Wavetable& waveTable, const ADSR& adsr);
     ~SynthVoice();
 
     SynthVoice(SynthVoice&&) noexcept;
@@ -50,12 +52,14 @@ public:
 private:
     friend class SynthVoiceTester;
 
+    void _stopOscillatorWhenEnvelopeOff();
+
     Wavetable& mWavetable;
     std::unique_ptr<Oscillator> mOscillator;
     // Oscillator::process() overwrites / process() adds this into writePointers
     std::unique_ptr<RD_Buffer> mVoiceBuffer;
+    EnvelopeHandler mEnvelopeHandler;
     int mCurrentMidiNote = -1;
-    bool mIsActive = false;
     std::uint64_t mAge = 0;
     
     double mSampleRate = 48000;

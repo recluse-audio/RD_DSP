@@ -6,10 +6,12 @@
 
 #include "SYNTH/SynthVoice.h"
 #include "WAVEFORM/Wavetable.h"
+#include "ENVELOPE/ADSR.h"
 
 TEST_CASE ("SynthVoice::getEngineName returns rd_dsp::SynthVoice", "[SynthVoice]")
 {
     rd_dsp::Wavetable wavetable;
-    rd_dsp::SynthVoice voice (wavetable);
+    rd_dsp::ADSR adsr;
+    rd_dsp::SynthVoice voice (wavetable, adsr);
     REQUIRE (voice.getEngineName() == "rd_dsp::SynthVoice");
 }

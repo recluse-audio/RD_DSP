@@ -17,7 +17,7 @@ void EnvelopeHandler::prepare (double sampleRate) noexcept
 
 void EnvelopeHandler::noteOn() noexcept
 {
-    _startStage (State::kInAttackStage, ADSR::kMaxLevel, mADSR.getAttackSeconds());
+    _startStage (State::kInAttackStage, mADSR.getPeakLevel(), mADSR.getAttackSeconds());
 }
 
 void EnvelopeHandler::noteOff() noexcept

@@ -11,10 +11,11 @@ namespace rd_dsp
 
 static constexpr int kMaxVoiceChannels = 2;
 
-SynthVoice::SynthVoice (Wavetable& waveTable)
+SynthVoice::SynthVoice (Wavetable& waveTable, const ADSR& adsr)
     : mWavetable (waveTable)
     , mOscillator (std::make_unique<Oscillator>(waveTable))
     , mVoiceBuffer (std::make_unique<RD_Buffer>(kMaxVoiceChannels, 512))
+    , mEnvelopeHandler (adsr)
 {
 }
 
@@ -26,12 +27,13 @@ void SynthVoice::prepare (double sampleRate, int maxBlockSize)
     mSampleRate = sampleRate; mBlockSize = maxBlockSize;
     mOscillator->prepare(sampleRate, maxBlockSize);
     mVoiceBuffer->setSize(kMaxVoiceChannels, maxBlockSize);
+    mEnvelopeHandler.prepare(sampleRate);
 }
 
 void SynthVoice::process (const float* const* readPointers, float* const* writePointers,
                           int numChannels, int numSamples)
 {
-    if(!mIsActive)
+    if(!isActive())
         return;
 
     if(numChannels > mVoiceBuffer->getNumChannels())
@@ -43,33 +45,45 @@ void SynthVoice::process (const float* const* readPointers, float* const* writeP
     float* const* voiceChannels = mVoiceBuffer->getWriteArray();
     mOscillator->process(readPointers, voiceChannels, numChannels, numSamples);
 
-    for(int ch = 0; ch < numChannels; ++ch)
+    for(int sampleIndex = 0; sampleIndex < numSamples; ++sampleIndex)
     {
-        for(int sampleIndex = 0; sampleIndex < numSamples; ++sampleIndex)
+        float envelopeLevel = mEnvelopeHandler.getNextSample();
+        for(int ch = 0; ch < numChannels; ++ch)
         {
-            writePointers[ch][sampleIndex] += voiceChannels[ch][sampleIndex];
+            float voiceSample = voiceChannels[ch][sampleIndex] * envelopeLevel;
+            writePointers[ch][sampleIndex] += voiceSample;
         }
     }
+
+    _stopOscillatorWhenEnvelopeOff();
 }
 
 void SynthVoice::noteOn (int midiNoteNumber, float velocity)
 {
     mCurrentMidiNote = midiNoteNumber;
-    mIsActive = true;
     mOscillator->setFreq (midiToHertz (midiNoteNumber));
     mOscillator->start();
+    mEnvelopeHandler.noteOn();
 }
 
 void SynthVoice::noteOff (float velocity)
 {
     mCurrentMidiNote = -1;
-    mIsActive = false;
-    mOscillator->stop();
+    mEnvelopeHandler.noteOff();
+    _stopOscillatorWhenEnvelopeOff();
 }
 
 bool SynthVoice::isActive()
 {
-    return mIsActive;
+    return mEnvelopeHandler.getState() != EnvelopeHandler::State::kOff;
+}
+
+void SynthVoice::_stopOscillatorWhenEnvelopeOff()
+{
+    if(mEnvelopeHandler.getState() == EnvelopeHandler::State::kOff)
+    {
+        mOscillator->stop();
+    }
 }
 
 int SynthVoice::getCurrentActiveNote()

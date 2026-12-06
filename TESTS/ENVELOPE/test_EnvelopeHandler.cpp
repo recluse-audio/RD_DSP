@@ -63,3 +63,18 @@ TEST_CASE ("EnvelopeHandler noteOn on one handler leaves a second handler on the
     CHECK (secondLevel == Catch::Approx (0.0f).margin (1e-6));
     CHECK (second.getState() == EnvelopeHandler::State::kOff);
 }
+
+TEST_CASE ("EnvelopeHandler noteOn ramps attack to the ADSR peak level", "[EnvelopeHandler]")
+{
+    ADSR adsr;
+    adsr.setAttackSeconds (1.0f);
+    adsr.setPeakLevel (0.7f);
+    EnvelopeHandler handler (adsr);
+    handler.prepare (2.0);
+    handler.noteOn();
+
+    float firstLevel = handler.getNextSample();
+    float secondLevel = handler.getNextSample();
+    CHECK (firstLevel == Catch::Approx (0.35f).margin (1e-6));
+    CHECK (secondLevel == Catch::Approx (0.7f).margin (1e-6));
+}

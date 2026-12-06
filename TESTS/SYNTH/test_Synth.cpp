@@ -13,6 +13,7 @@
 
 #include "SYNTH/Synth.h"
 #include "SYNTH/SynthVoice.h"
+#include "ENVELOPE/ADSR.h"
 #include "OSCILLATOR/Oscillator.h"
 #include "WAVEFORM/Wavetable.h"
 #include "RD_BUFFER/RD_Buffer.h"
@@ -56,6 +57,22 @@ public:
 
 using rd_dsp::SynthTester;
 using rd_dsp::SynthVoiceTester;
+
+static rd_dsp::ADSR makeInstantADSR()
+{
+    rd_dsp::ADSR adsr;
+    adsr.setAttackSeconds (0.0f);
+    adsr.setDecaySeconds (0.0f);
+    adsr.setSustainLevel (1.0f);
+    adsr.setReleaseSeconds (0.0f);
+    return adsr;
+}
+
+static void setInstantEnvelope (rd_dsp::Synth& synth)
+{
+    rd_dsp::ADSR instantADSR = makeInstantADSR();
+    synth.getADSR() = instantADSR;
+}
 
 TEST_CASE ("Synth::getEngineName returns rd_dsp::Synth", "[Synth]")
 {
@@ -116,6 +133,7 @@ TEST_CASE ("Synth instantiates voice+oscillator hierarchy sharing wavetable", "[
 TEST_CASE ("Synth::_findFreeVoice returns first inactive voice or nullptr", "[Synth]")
 {
     rd_dsp::Synth synth;
+    setInstantEnvelope (synth);
     synth.setNumVoices (3);
     auto& voices = SynthTester::voices (synth);
 
@@ -177,6 +195,7 @@ TEST_CASE ("Synth::noteOn steals oldest voice when pool is full", "[Synth]")
 TEST_CASE ("Synth::_findOldestVoice returns active voice with smallest age or nullptr", "[Synth]")
 {
     rd_dsp::Synth synth;
+    setInstantEnvelope (synth);
     synth.setNumVoices (3);
     auto& voices = SynthTester::voices (synth);
 
@@ -250,7 +269,8 @@ TEST_CASE ("SynthVoice::midiToHertz converts MIDI note numbers to frequencies", 
 TEST_CASE ("SynthVoice::noteOn activates voice and stores midi note", "[SynthVoice]")
 {
     rd_dsp::Wavetable wavetable;
-    rd_dsp::SynthVoice voice (wavetable);
+    rd_dsp::ADSR adsr = makeInstantADSR();
+    rd_dsp::SynthVoice voice (wavetable, adsr);
 
     // fresh voice inactive, no note
     REQUIRE (voice.isActive() == false);
@@ -269,7 +289,8 @@ TEST_CASE ("SynthVoice::noteOn activates voice and stores midi note", "[SynthVoi
 TEST_CASE ("SynthVoice::noteOn sets oscillator frequency from midi note", "[SynthVoice]")
 {
     rd_dsp::Wavetable wavetable;
-    rd_dsp::SynthVoice voice (wavetable);
+    rd_dsp::ADSR adsr = makeInstantADSR();
+    rd_dsp::SynthVoice voice (wavetable, adsr);
 
     voice.noteOn (69, 1.0f); // A4
     CHECK (SynthVoiceTester::oscillatorFrequency (voice) == Catch::Approx (440.0f).margin (1e-3));
@@ -284,7 +305,8 @@ TEST_CASE ("SynthVoice::noteOn sets oscillator frequency from midi note", "[Synt
 TEST_CASE ("SynthVoice::noteOn starts oscillator, noteOff stops it", "[SynthVoice]")
 {
     rd_dsp::Wavetable wavetable;
-    rd_dsp::SynthVoice voice (wavetable);
+    rd_dsp::ADSR adsr = makeInstantADSR();
+    rd_dsp::SynthVoice voice (wavetable, adsr);
 
     REQUIRE (SynthVoiceTester::oscillatorIsRunning (voice) == false);
 
@@ -298,7 +320,8 @@ TEST_CASE ("SynthVoice::noteOn starts oscillator, noteOff stops it", "[SynthVoic
 TEST_CASE ("SynthVoice::noteOff deactivates voice and clears midi note", "[SynthVoice]")
 {
     rd_dsp::Wavetable wavetable;
-    rd_dsp::SynthVoice voice (wavetable);
+    rd_dsp::ADSR adsr = makeInstantADSR();
+    rd_dsp::SynthVoice voice (wavetable, adsr);
 
     voice.noteOn (64, 1.0f);
     REQUIRE (voice.isActive() == true);
@@ -356,6 +379,7 @@ TEST_CASE ("Synth::noteOn with no free voice is a no-op (no stealing yet)", "[Sy
 TEST_CASE ("Synth::noteOff releases the voice holding that midi note", "[Synth]")
 {
     rd_dsp::Synth synth;
+    setInstantEnvelope (synth);
     synth.setNumVoices (3);
     auto& voices = SynthTester::voices (synth);
 
@@ -394,6 +418,7 @@ TEST_CASE ("Synth::noteOff on synth with no voices is a no-op", "[Synth]")
 TEST_CASE ("Synth::process matches golden synth sine CSVs across noteOn changes (M69/M76/M81)", "[Synth]")
 {
     rd_dsp::Synth synth;
+    setInstantEnvelope (synth);
     synth.setNumVoices (1);
     synth.prepare (44100.0, 32);
 
@@ -470,6 +495,7 @@ TEST_CASE ("Synth::loadWavetable replaces wavetable contents in place", "[Synth]
 TEST_CASE ("Synth::process at varied wave positions matches per-shape golden CSVs", "[Synth]")
 {
     rd_dsp::Synth synth;
+    setInstantEnvelope (synth);
 
     // RAW variant wavetable: the generate_golden_synth_sine.py generator reads the same
     // WAVEFORMS/RAW/ per-shape files, so process output matches the regenerated goldens.
@@ -564,6 +590,7 @@ TEST_CASE ("Synth::fillWithBasicShapes resizes the shared wavetable", "[Synth]")
 TEST_CASE ("Synth::allNotesOff releases every active voice", "[Synth]")
 {
     rd_dsp::Synth synth;
+    setInstantEnvelope (synth);
     synth.setNumVoices (3);
     auto& voices = SynthTester::voices (synth);
 
@@ -584,8 +611,9 @@ TEST_CASE ("SynthVoice::process adds its voice onto the existing samples", "[Syn
     constexpr float kExisting    = 0.25f;
 
     rd_dsp::Wavetable wavetable;
-    rd_dsp::SynthVoice aloneVoice (wavetable);
-    rd_dsp::SynthVoice summedVoice (wavetable);
+    rd_dsp::ADSR adsr = makeInstantADSR();
+    rd_dsp::SynthVoice aloneVoice (wavetable, adsr);
+    rd_dsp::SynthVoice summedVoice (wavetable, adsr);
     aloneVoice.prepare (48000.0, kBlockSize);
     summedVoice.prepare (48000.0, kBlockSize);
     aloneVoice.noteOn (69, 1.0f);
@@ -638,6 +666,7 @@ TEST_CASE("Synth::getMultiVoiceGainScaleFactor() returns scaled gain based on nu
 {
 
     rd_dsp::Synth synth;
+    setInstantEnvelope (synth);
     synth.setNumVoices(10);
 
     constexpr double kSampleRate            = 44000.0;
@@ -665,4 +694,61 @@ TEST_CASE("Synth::getMultiVoiceGainScaleFactor() returns scaled gain based on nu
     float expectedTwoVoiceRMS = expectedSineRMS * std::sqrt (2.f) / 2.f;
     REQUIRE(twoVoiceBuffer.getRMS(0) == Catch::Approx(expectedTwoVoiceRMS).margin(1e-2));
     REQUIRE(synth.getMultiVoiceGainScaleFactor() == Catch::Approx (0.5f));
+}
+
+TEST_CASE ("SynthVoice::process scales the voice by its envelope level", "[SynthVoice]")
+{
+    constexpr int    kBlockSize  = 64;
+    constexpr double kSampleRate = 64.0;
+
+    rd_dsp::Wavetable wavetable;
+    rd_dsp::ADSR instantADSR = makeInstantADSR();
+    rd_dsp::ADSR attackADSR = makeInstantADSR();
+    attackADSR.setAttackSeconds (1.0f);
+    rd_dsp::SynthVoice plainVoice (wavetable, instantADSR);
+    rd_dsp::SynthVoice envelopedVoice (wavetable, attackADSR);
+    plainVoice.prepare (kSampleRate, kBlockSize);
+    envelopedVoice.prepare (kSampleRate, kBlockSize);
+    plainVoice.noteOn (69, 1.0f);
+    envelopedVoice.noteOn (69, 1.0f);
+
+    rd_dsp::RD_Buffer plainBuffer (1, kBlockSize);
+    rd_dsp::RD_Buffer envelopedBuffer (1, kBlockSize);
+    plainBuffer.clear();
+    envelopedBuffer.clear();
+    plainVoice.process (plainBuffer.getReadArray(), plainBuffer.getWriteArray(), 1, kBlockSize);
+    envelopedVoice.process (envelopedBuffer.getReadArray(), envelopedBuffer.getWriteArray(), 1, kBlockSize);
+
+    float plainPeak = 0.f;
+    for (int i = 0; i < kBlockSize; ++i)
+    {
+        float plainSample = plainBuffer.getSample (0, i);
+        float plainMagnitude = std::abs (plainSample);
+        plainPeak = std::max (plainPeak, plainMagnitude);
+        float envelopeLevel = static_cast<float> (i + 1) / static_cast<float> (kBlockSize);
+        float expected = plainSample * envelopeLevel;
+        CHECK (envelopedBuffer.getSample (0, i) == Catch::Approx (expected).margin (1e-6));
+    }
+    CHECK (plainPeak > 0.1f);
+}
+
+TEST_CASE ("SynthVoice::noteOff keeps the voice active until the release ends", "[SynthVoice]")
+{
+    rd_dsp::Wavetable wavetable;
+    rd_dsp::ADSR adsr = makeInstantADSR();
+    adsr.setReleaseSeconds (1.0f);
+    rd_dsp::SynthVoice voice (wavetable, adsr);
+    voice.prepare (4.0, 4);
+    voice.noteOn (64, 1.0f);
+    voice.noteOff (0.0f);
+
+    CHECK (voice.isActive() == true);
+    CHECK (voice.getCurrentActiveNote() == -1);
+
+    rd_dsp::RD_Buffer buffer (1, 4);
+    buffer.clear();
+    voice.process (buffer.getReadArray(), buffer.getWriteArray(), 1, 4);
+
+    CHECK (voice.isActive() == false);
+    CHECK (SynthVoiceTester::oscillatorIsRunning (voice) == false);
 }

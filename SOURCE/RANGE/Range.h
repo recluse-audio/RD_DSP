@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <vector>
+
 namespace rd_dsp
 {
 /**
@@ -28,10 +30,16 @@ public:
     float convertTo0to1 (float worldValue) const;
     float convertFrom0to1 (float proportion) const;
 
+    // empty - snapToNearestNotch() returns worldValue unchanged
+    void setNotches (std::vector<float> notches);
+    const std::vector<float>& getNotches() const { return mNotches; }
+    float snapToNearestNotch (float worldValue) const;
+
 private:
     float mStart = 0.0f;
     float mEnd = 1.0f;
     float mSkew = 1.0f;
+    std::vector<float> mNotches;
 };
 
 } // namespace rd_dsp

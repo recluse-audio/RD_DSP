@@ -48,4 +48,28 @@ float Range::convertFrom0to1 (float proportion) const
     return mStart + (mEnd - mStart) * proportion;
 }
 
+void Range::setNotches (std::vector<float> notches)
+{
+    mNotches = notches;
+}
+
+float Range::snapToNearestNotch (float worldValue) const
+{
+    if (mNotches.empty())
+        return worldValue;
+
+    float nearest = mNotches[0];
+
+    for (float notch : mNotches)
+    {
+        float distance = std::abs (notch - worldValue);
+        float nearestDistance = std::abs (nearest - worldValue);
+
+        if (distance < nearestDistance)
+            nearest = notch;
+    }
+
+    return nearest;
+}
+
 } // namespace rd_dsp

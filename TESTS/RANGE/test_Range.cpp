@@ -63,3 +63,16 @@ TEST_CASE ("Range clamps out-of-range values", "[Range]")
     CHECK (range.convertFrom0to1 (-0.5f) == Catch::Approx (1.0f).margin (1e-6));
     CHECK (range.convertFrom0to1 (1.5f)  == Catch::Approx (1500.0f).margin (1e-6));
 }
+
+TEST_CASE ("Range::snapToNearestNotch picks the closest notch / no notch returns the value", "[Range]")
+{
+    Range range (0.5f, 16.0f);
+    CHECK (range.snapToNearestNotch (2.3f) == 2.3f);
+
+    std::vector<float> notches = { 0.5f, 1.0f, 2.0f, 3.0f };
+    range.setNotches (notches);
+
+    CHECK (range.snapToNearestNotch (2.3f) == 2.0f);
+    CHECK (range.snapToNearestNotch (0.6f) == 0.5f);
+    CHECK (range.snapToNearestNotch (9.0f) == 3.0f);
+}

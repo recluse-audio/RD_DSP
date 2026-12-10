@@ -36,6 +36,7 @@ public:
     static SynthVoice* findFreeVoice   (Synth& s)            { return s._findFreeVoice(); }
     static SynthVoice* findActiveVoice (Synth& s, int note)  { return s._findActiveVoice (note); }
     static SynthVoice* findOldestVoice (Synth& s)            { return s._findOldestVoice(); }
+    static void applyModulatorSettings (Synth& s, SynthVoice& v) { s._applyModulatorSettings (v); }
 };
 
 class SynthVoiceTester
@@ -52,6 +53,11 @@ public:
     static float  oscillatorFrequency  (SynthVoice& v) { return v.mOscillator->mFrequency; }
     static bool   oscillatorIsRunning  (SynthVoice& v) { return v.mOscillator->mIsRunning; }
     static void   resetOscillatorPhase (SynthVoice& v) { v.mOscillator->mCurrentIndex = 0.f; }
+    static float  oscillatorCurrentIndex (SynthVoice& v) { return v.mOscillator->mCurrentIndex; }
+    static std::vector<FrequencyModulator>& modulators (SynthVoice& v) { return v.mModulators; }
+    static const Wavetable* modulatorWavetable (FrequencyModulator& m) { return &m.oscillator->mWavetable; }
+    static float  modulatorFrequency (FrequencyModulator& m) { return m.oscillator->mFrequency; }
+    static bool   modulatorIsRunning (FrequencyModulator& m) { return m.oscillator->mIsRunning; }
 };
 } // namespace rd_dsp
 
@@ -751,4 +757,204 @@ TEST_CASE ("SynthVoice::noteOff keeps the voice active until the release ends", 
 
     CHECK (voice.isActive() == false);
     CHECK (SynthVoiceTester::oscillatorIsRunning (voice) == false);
+}
+
+TEST_CASE ("Synth::setNumModulators gives every voice that many modulators", "[Synth]")
+{
+    rd_dsp::Synth synth;
+    synth.setNumVoices (3);
+    synth.setNumModulators (2);
+
+    std::vector<rd_dsp::SynthVoice>& voices = SynthTester::voices (synth);
+    for (rd_dsp::SynthVoice& voice : voices)
+    {
+        std::vector<rd_dsp::FrequencyModulator>& modulators = SynthVoiceTester::modulators (voice);
+        CHECK (modulators.size() == 2);
+    }
+
+    synth.setNumModulators (0);
+    for (rd_dsp::SynthVoice& voice : voices)
+    {
+        std::vector<rd_dsp::FrequencyModulator>& modulators = SynthVoiceTester::modulators (voice);
+        CHECK (modulators.empty());
+    }
+}
+
+TEST_CASE ("Synth::setModulatorRatio sets that modulator ratio on every voice", "[Synth]")
+{
+    rd_dsp::Synth synth;
+    synth.setNumVoices (2);
+    synth.setNumModulators (2);
+    synth.setModulatorRatio (1, 3.0f);
+    synth.setModulatorRatio (5, 7.0f);
+
+    std::vector<rd_dsp::SynthVoice>& voices = SynthTester::voices (synth);
+    for (rd_dsp::SynthVoice& voice : voices)
+    {
+        std::vector<rd_dsp::FrequencyModulator>& modulators = SynthVoiceTester::modulators (voice);
+        CHECK (modulators[0].ratio == 1.0f);
+        CHECK (modulators[1].ratio == 3.0f);
+    }
+}
+
+TEST_CASE ("Synth::setModulatorDepth sets that modulator depth on every voice", "[Synth]")
+{
+    rd_dsp::Synth synth;
+    synth.setNumVoices (2);
+    synth.setNumModulators (2);
+    synth.setModulatorDepth (0, 4.0f);
+    synth.setModulatorDepth (-1, 9.0f);
+
+    std::vector<rd_dsp::SynthVoice>& voices = SynthTester::voices (synth);
+    for (rd_dsp::SynthVoice& voice : voices)
+    {
+        std::vector<rd_dsp::FrequencyModulator>& modulators = SynthVoiceTester::modulators (voice);
+        CHECK (modulators[0].depth == 4.0f);
+        CHECK (modulators[1].depth == 0.0f);
+    }
+}
+
+TEST_CASE ("Synth::setNumVoices gives new voices the stored modulator settings", "[Synth]")
+{
+    rd_dsp::Synth synth;
+    synth.setNumModulators (1);
+    synth.setModulatorRatio (0, 2.0f);
+    synth.setModulatorDepth (0, 4.0f);
+    synth.setNumVoices (3);
+
+    std::vector<rd_dsp::SynthVoice>& voices = SynthTester::voices (synth);
+    REQUIRE (voices.size() == 3);
+    for (rd_dsp::SynthVoice& voice : voices)
+    {
+        std::vector<rd_dsp::FrequencyModulator>& modulators = SynthVoiceTester::modulators (voice);
+        REQUIRE (modulators.size() == 1);
+        CHECK (modulators[0].ratio == 2.0f);
+        CHECK (modulators[0].depth == 4.0f);
+    }
+}
+
+TEST_CASE ("Synth::_applyModulatorSettings copies stored settings onto one voice", "[Synth]")
+{
+    rd_dsp::Synth synth;
+    synth.setNumModulators (2);
+    synth.setModulatorDepth (1, 6.0f);
+    rd_dsp::ADSR adsr;
+    rd_dsp::Wavetable& wavetable = SynthTester::wavetable (synth);
+    rd_dsp::SynthVoice voice (wavetable, adsr);
+
+    SynthTester::applyModulatorSettings (synth, voice);
+
+    std::vector<rd_dsp::FrequencyModulator>& modulators = SynthVoiceTester::modulators (voice);
+    REQUIRE (modulators.size() == 2);
+    CHECK (modulators[1].depth == 6.0f);
+}
+
+TEST_CASE ("SynthVoice::setNumModulators builds modulators reading the voice wavetable", "[SynthVoice]")
+{
+    rd_dsp::Wavetable wavetable;
+    rd_dsp::ADSR adsr;
+    rd_dsp::SynthVoice voice (wavetable, adsr);
+    std::vector<rd_dsp::FrequencyModulator>& modulators = SynthVoiceTester::modulators (voice);
+    CHECK (modulators.empty());
+
+    voice.setNumModulators (3);
+
+    REQUIRE (modulators.size() == 3);
+    for (rd_dsp::FrequencyModulator& modulator : modulators)
+    {
+        const rd_dsp::Wavetable* modulatorWavetable = SynthVoiceTester::modulatorWavetable (modulator);
+        CHECK (modulatorWavetable == &wavetable);
+        CHECK (modulator.ratio == 1.0f);
+        CHECK (modulator.depth == 0.0f);
+    }
+}
+
+TEST_CASE ("SynthVoice::setModulatorRatio sets modulator Hz to note Hz times ratio", "[SynthVoice]")
+{
+    rd_dsp::Wavetable wavetable;
+    rd_dsp::ADSR adsr;
+    rd_dsp::SynthVoice voice (wavetable, adsr);
+    voice.setNumModulators (1);
+    voice.noteOn (69, 1.0f);
+    voice.setModulatorRatio (0, 2.5f);
+    voice.setModulatorRatio (1, 9.0f);
+
+    std::vector<rd_dsp::FrequencyModulator>& modulators = SynthVoiceTester::modulators (voice);
+    const float modulatorFrequency = SynthVoiceTester::modulatorFrequency (modulators[0]);
+    CHECK (modulators[0].ratio == 2.5f);
+    CHECK (modulatorFrequency == Catch::Approx (1100.0f));
+}
+
+TEST_CASE ("SynthVoice::setModulatorDepth stores depth and ignores a bad index", "[SynthVoice]")
+{
+    rd_dsp::Wavetable wavetable;
+    rd_dsp::ADSR adsr;
+    rd_dsp::SynthVoice voice (wavetable, adsr);
+    voice.setNumModulators (1);
+    voice.setModulatorDepth (0, 3.0f);
+    voice.setModulatorDepth (-1, 8.0f);
+
+    std::vector<rd_dsp::FrequencyModulator>& modulators = SynthVoiceTester::modulators (voice);
+    CHECK (modulators[0].depth == 3.0f);
+}
+
+TEST_CASE ("SynthVoice::noteOn starts each modulator at note Hz times ratio", "[SynthVoice]")
+{
+    rd_dsp::Wavetable wavetable;
+    rd_dsp::ADSR adsr;
+    rd_dsp::SynthVoice voice (wavetable, adsr);
+    voice.setNumModulators (2);
+    voice.setModulatorRatio (0, 0.5f);
+    voice.setModulatorRatio (1, 3.0f);
+    voice.noteOn (69, 1.0f);
+
+    std::vector<rd_dsp::FrequencyModulator>& modulators = SynthVoiceTester::modulators (voice);
+    const bool firstIsRunning = SynthVoiceTester::modulatorIsRunning (modulators[0]);
+    const bool secondIsRunning = SynthVoiceTester::modulatorIsRunning (modulators[1]);
+    const float firstFrequency = SynthVoiceTester::modulatorFrequency (modulators[0]);
+    const float secondFrequency = SynthVoiceTester::modulatorFrequency (modulators[1]);
+    CHECK (firstIsRunning == true);
+    CHECK (secondIsRunning == true);
+    CHECK (firstFrequency == Catch::Approx (220.0f));
+    CHECK (secondFrequency == Catch::Approx (1320.0f));
+}
+
+TEST_CASE ("SynthVoice::_processFrequencyModulated offsets carrier by depth times modulator Hz times sample", "[SynthVoice]")
+{
+    rd_dsp::Wavetable wavetable;
+    rd_dsp::ADSR adsr = makeInstantADSR();
+    rd_dsp::SynthVoice voice (wavetable, adsr);
+    voice.prepare (48000.0, 2);
+    voice.setNumModulators (1);
+    voice.setModulatorRatio (0, 2.0f);
+    voice.setModulatorDepth (0, 3.0f);
+    voice.noteOn (69, 1.0f);
+    SynthVoiceTester::resetOscillatorPhase (voice);
+    rd_dsp::RD_Buffer buffer (1, 2);
+    buffer.clear();
+    voice.process (buffer.getReadArray(), buffer.getWriteArray(), 1, 2);
+
+    const float size = static_cast<float> (wavetable.getWaveformSize());
+    const float modulatorIndex = 880.0f * size / 48000.0f;
+    const float modulatorSample = wavetable.getSampleAtIndex (modulatorIndex);
+    const float secondCarrierFrequency = 440.0f + 3.0f * 880.0f * modulatorSample;
+    const float expectedIndex = (440.0f + secondCarrierFrequency) * size / 48000.0f;
+    const float carrierIndex = SynthVoiceTester::oscillatorCurrentIndex (voice);
+    CHECK (carrierIndex == Catch::Approx (expectedIndex).margin (1e-3f));
+}
+
+TEST_CASE ("SynthVoice::_stopOscillatorsWhenEnvelopeOff stops every modulator", "[SynthVoice]")
+{
+    rd_dsp::Wavetable wavetable;
+    rd_dsp::ADSR adsr = makeInstantADSR();
+    rd_dsp::SynthVoice voice (wavetable, adsr);
+    voice.setNumModulators (2);
+    voice.noteOn (60, 1.0f);
+    voice.noteOff (0.0f);
+
+    std::vector<rd_dsp::FrequencyModulator>& modulators = SynthVoiceTester::modulators (voice);
+    const bool firstIsRunning = SynthVoiceTester::modulatorIsRunning (modulators[0]);
+    const bool secondIsRunning = SynthVoiceTester::modulatorIsRunning (modulators[1]);
+    CHECK (firstIsRunning == false);
+    CHECK (secondIsRunning == false);
 }

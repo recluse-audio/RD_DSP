@@ -31,6 +31,10 @@ public:
     static bool   isRunning     (const Oscillator& o) { return o.mIsRunning; }
     static bool   phaseIncrementUpdateNeeded (const Oscillator& o) { return o.mPhaseIncrementUpdateNeeded; }
     static void   resetPhase    (Oscillator& o) { o.mCurrentIndex = 0.f; }
+    static void   incrementCurrentIndexBy (Oscillator& o, float phaseIncrement)
+    {
+        o._incrementCurrentIndexBy (phaseIncrement);
+    }
 
     static float calculatePhaseIncrement (float freq, double sampleRate, int waveformSize)
     {
@@ -480,4 +484,36 @@ TEST_CASE ("Oscillator::processSingleSample matches block-wise output sample-for
         const float s = oscSingle.processSingleSample();
         CHECK (s == Approx (blockBuf.getSample (0, i)).margin (1e-5f));
     }
+}
+
+TEST_CASE ("Oscillator::processSingleSampleAtFrequency advances by that frequency and keeps setFreq", "[Oscillator]")
+{
+    Wavetable wt;
+    Oscillator osc (wt);
+    OscillatorTester::setWaveformSize (osc, 2048);
+    osc.prepare (48000.0, 1);
+    osc.setFreq (480.f);
+    osc.start();
+    OscillatorTester::resetPhase (osc);
+
+    osc.processSingleSampleAtFrequency (960.f);
+    const float indexAfterModulated = OscillatorTester::currentIndex (osc);
+    CHECK (indexAfterModulated == Approx (40.96f).margin (1e-3f));
+
+    osc.processSingleSample();
+    const float indexAfterPlain = OscillatorTester::currentIndex (osc);
+    CHECK (indexAfterPlain == Approx (61.44f).margin (1e-3f));
+}
+
+TEST_CASE ("Oscillator::_incrementCurrentIndexBy wraps a negative index into the waveform", "[Oscillator]")
+{
+    Wavetable wt;
+    Oscillator osc (wt);
+    OscillatorTester::setWaveformSize (osc, 2048);
+    OscillatorTester::resetPhase (osc);
+
+    OscillatorTester::incrementCurrentIndexBy (osc, -10.f);
+
+    const float wrappedIndex = OscillatorTester::currentIndex (osc);
+    CHECK (wrappedIndex == Approx (2038.f).margin (1e-3f));
 }

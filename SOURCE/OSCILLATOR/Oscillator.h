@@ -25,6 +25,7 @@ public:
     void process(RD_Buffer& buffer);
     void process(const float* const* readPointers, float* const* writePointers, int numChannels, int numSamples);
     float processSingleSample();
+    float processSingleSampleAtFrequency(float frequency);
     void start();
     void stop();
 private:
@@ -44,6 +45,7 @@ private:
     bool mPhaseIncrementUpdateNeeded = false;
 
     void _incrementCurrentIndex();
+    void _incrementCurrentIndexBy(float phaseIncrement);
     void _updatePhaseIncrement();
 
     static float _calculatePhaseIncrement (float freq, double sampleRate, int waveformSize) noexcept;

@@ -71,6 +71,21 @@ float Oscillator::processSingleSample()
     return sample;
 }
 
+// leaves mFrequency / mPhaseIncrement from setFreq() untouched
+float Oscillator::processSingleSampleAtFrequency (float frequency)
+{
+    if (!mIsRunning)
+    {
+        return 0.f;
+    }
+
+    float sample = mWavetable.getSampleAtIndex (mCurrentIndex);
+    int waveformSize = mWavetable.getWaveformSize();
+    float phaseIncrement = _calculatePhaseIncrement (frequency, mSampleRate, waveformSize);
+    _incrementCurrentIndexBy (phaseIncrement);
+    return sample;
+}
+
 void Oscillator::start()
 {
     mIsRunning = true;
@@ -83,10 +98,22 @@ void Oscillator::stop()
 
 void Oscillator::_incrementCurrentIndex()
 {
+    _incrementCurrentIndexBy (mPhaseIncrement);
+}
+
+// negative phaseIncrement - processSingleSampleAtFrequency() below 0 Hz
+void Oscillator::_incrementCurrentIndexBy (float phaseIncrement)
+{
     const int size = mWavetable.getWaveformSize();
-    mCurrentIndex = mCurrentIndex + mPhaseIncrement;
+    mCurrentIndex = mCurrentIndex + phaseIncrement;
     if (size > 0 && mCurrentIndex >= (float) size)
+    {
         mCurrentIndex = mCurrentIndex - (float) size;
+    }
+    if (size > 0 && mCurrentIndex < 0.f)
+    {
+        mCurrentIndex = mCurrentIndex + (float) size;
+    }
 }
 
 void Oscillator::_updatePhaseIncrement()

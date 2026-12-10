@@ -9,12 +9,23 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace rd_dsp
 {
 class Wavetable;
 class Oscillator;
 class RD_Buffer;
+
+// oscillator runs at SynthVoice mNoteFrequency times ratio
+// depth - FM index
+//    - carrier offset Hz = depth times oscillator Hz times its sample
+struct FrequencyModulator
+{
+    std::unique_ptr<Oscillator> oscillator;
+    float ratio = 1.f;
+    float depth = 0.f;
+};
 
 /**
  * Owns an oscillator and is aware of envelopes / note on events.
@@ -47,15 +58,23 @@ public:
     bool isActive();
     int getCurrentActiveNote();
 
+    void setNumModulators(int numModulators);
+    void setModulatorRatio(int modulatorIndex, float ratio);
+    void setModulatorDepth(int modulatorIndex, float depth);
+
     void setAge(std::uint64_t age) noexcept { mAge = age; }
     std::uint64_t getAge() const noexcept { return mAge; }
 private:
     friend class SynthVoiceTester;
 
-    void _stopOscillatorWhenEnvelopeOff();
+    void _stopOscillatorsWhenEnvelopeOff();
+    void _processFrequencyModulated(float* const* voiceChannels, int numChannels, int numSamples);
 
     Wavetable& mWavetable;
     std::unique_ptr<Oscillator> mOscillator;
+    // empty - process() runs mOscillator->process() unmodulated
+    std::vector<FrequencyModulator> mModulators;
+    float mNoteFrequency = 0.f;
     // Oscillator::process() overwrites / process() adds this into writePointers
     std::unique_ptr<RD_Buffer> mVoiceBuffer;
     EnvelopeHandler mEnvelopeHandler;

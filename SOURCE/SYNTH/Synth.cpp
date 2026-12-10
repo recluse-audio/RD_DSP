@@ -159,6 +159,71 @@ void Synth::setNumVoices(int numVoices)
     {
         mSynthVoices.emplace_back(*mWavetable, *mADSR);
     }
+
+    for(auto& voice : mSynthVoices)
+    {
+        _applyModulatorSettings(voice);
+    }
+}
+
+void Synth::setNumModulators(int numModulators)
+{
+    if(numModulators < 0)
+    {
+        return;
+    }
+
+    mModulatorRatios.assign(static_cast<std::size_t>(numModulators), 1.0f);
+    mModulatorDepths.assign(static_cast<std::size_t>(numModulators), 0.0f);
+
+    for(auto& voice : mSynthVoices)
+    {
+        _applyModulatorSettings(voice);
+    }
+}
+
+void Synth::setModulatorRatio(int modulatorIndex, float ratio)
+{
+    int numModulators = static_cast<int>(mModulatorRatios.size());
+    if(modulatorIndex < 0 || modulatorIndex >= numModulators)
+    {
+        return;
+    }
+
+    mModulatorRatios[modulatorIndex] = ratio;
+
+    for(auto& voice : mSynthVoices)
+    {
+        voice.setModulatorRatio(modulatorIndex, ratio);
+    }
+}
+
+void Synth::setModulatorDepth(int modulatorIndex, float depth)
+{
+    int numModulators = static_cast<int>(mModulatorDepths.size());
+    if(modulatorIndex < 0 || modulatorIndex >= numModulators)
+    {
+        return;
+    }
+
+    mModulatorDepths[modulatorIndex] = depth;
+
+    for(auto& voice : mSynthVoices)
+    {
+        voice.setModulatorDepth(modulatorIndex, depth);
+    }
+}
+
+void Synth::_applyModulatorSettings(SynthVoice& voice)
+{
+    int numModulators = static_cast<int>(mModulatorRatios.size());
+    voice.setNumModulators(numModulators);
+
+    for(int modulatorIndex = 0; modulatorIndex < numModulators; modulatorIndex++)
+    {
+        voice.setModulatorRatio(modulatorIndex, mModulatorRatios[modulatorIndex]);
+        voice.setModulatorDepth(modulatorIndex, mModulatorDepths[modulatorIndex]);
+    }
 }
 
 void Synth::setGain(float gain)

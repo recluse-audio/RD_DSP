@@ -42,6 +42,10 @@ public:
     int  getNumVoices() const noexcept;
     int getNumActiveVoices();
 
+    void setNumModulators(int numModulators);
+    void setModulatorRatio(int modulatorIndex, float ratio);
+    void setModulatorDepth(int modulatorIndex, float depth);
+
     void setWavePosition(float wavePos);
     void loadWavetable(std::string tablePath);
     // synth.cpp in RECLUSE_SYNTH_WEB - wasm has no file for loadWavetable()
@@ -55,9 +59,14 @@ public:
     ADSR& getADSR() noexcept { return *mADSR; }
 private:
 friend class SynthTester;
+    void _applyModulatorSettings(SynthVoice& voice);
+
     std::unique_ptr<Wavetable> mWavetable;
     std::unique_ptr<ADSR> mADSR;
     std::vector<SynthVoice> mSynthVoices;
+    // setNumVoices() / setNumModulators() copy both onto every voice
+    std::vector<float> mModulatorRatios;
+    std::vector<float> mModulatorDepths;
 
     double mGain = 1.0;
     double mSampleRate = 48000.0;

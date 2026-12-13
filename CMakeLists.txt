@@ -78,7 +78,7 @@ endif()
 # Standalone CLI demo
 # ---------------------------------------------------------------------------
 if(RD_DSP_BUILD_STANDALONE)
-    add_executable(RD_DSP_Standalone STANDALONE/main.cpp)
+    add_executable(RD_DSP_Standalone STANDALONE/main.cpp STANDALONE/SynthRender.cpp)
     target_link_libraries(RD_DSP_Standalone PRIVATE
       ${PROJECT_NAME}
       nlohmann_json::nlohmann_json
@@ -99,7 +99,7 @@ if(RD_DSP_BUILD_TESTS)
     FetchContent_MakeAvailable(Catch2)
 
     include(CMAKE/TESTS.cmake)
-    add_executable(Tests ${TEST_SOURCES})
+    add_executable(Tests ${TEST_SOURCES} STANDALONE/SynthRender.cpp)
     target_link_libraries(Tests PRIVATE
       ${PROJECT_NAME}
       Catch2::Catch2
@@ -109,6 +109,7 @@ if(RD_DSP_BUILD_TESTS)
     target_include_directories(Tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/SOURCE
         ${CMAKE_CURRENT_SOURCE_DIR}/TESTS
+        ${CMAKE_CURRENT_SOURCE_DIR}/STANDALONE
     )
     target_compile_definitions(Tests PRIVATE
         RD_DSP_TESTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/TESTS"

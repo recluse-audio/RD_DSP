@@ -1,15 +1,58 @@
-/**
- * main.cpp
- * RD_DSP standalone CLI demo.
- *
- * Placeholder entry point — links against the RD_DSP static library.
- * Use this target for ad-hoc DSP experiments outside any plugin framework.
- */
+// RD_DSP_Standalone - renders one Synth note to WAV file
+// SPECTRUM block in .cmd_project/CMD.org - runs it / then runs print_wav_spectrum.py
+
+#include "SynthRender.h"
 
 #include <cstdio>
+#include <string>
 
-int main(int /*argc*/, char* /*argv*/[])
+int main(int argc, char* argv[])
 {
-    std::printf("RD_DSP standalone — placeholder.\n");
+    int midiNote = 69;
+    double seconds = 1.0;
+    int sampleRate = 44100;
+    std::string outPath = "BUILD/Synth_Spectrum.wav";
+
+    for (int argIndex = 1; argIndex + 1 < argc; argIndex += 2)
+    {
+        const std::string flag = argv[argIndex];
+        const std::string value = argv[argIndex + 1];
+        if (flag == "--midi")
+        {
+            midiNote = std::stoi(value);
+        }
+        else if (flag == "--seconds")
+        {
+            seconds = std::stod(value);
+        }
+        else if (flag == "--sample-rate")
+        {
+            sampleRate = std::stoi(value);
+        }
+        else if (flag == "--out")
+        {
+            outPath = value;
+        }
+        else
+        {
+            const char* flagText = flag.c_str();
+            std::fprintf(stderr, "unknown flag %s\n", flagText);
+            return 2;
+        }
+    }
+
+    const double totalSamples = seconds * sampleRate;
+    const int numSamples = static_cast<int>(totalSamples);
+    rd_dsp::RD_Buffer buffer(1, numSamples);
+    rd_dsp_standalone::renderSynthNote(buffer, sampleRate, midiNote);
+
+    const char* outPathText = outPath.c_str();
+    const bool written = rd_dsp_standalone::writeWavFile(buffer, sampleRate, outPath);
+    if (!written)
+    {
+        std::fprintf(stderr, "could not write %s\n", outPathText);
+        return 1;
+    }
+    std::printf("wrote %s\n", outPathText);
     return 0;
 }

@@ -42,6 +42,7 @@ sh SCRIPTS/cmd_org_run.sh build python3 SCRIPTS/rebuild_all.py
 #+KIND: test
 #+BEGIN_SRC sh :results output verbatim :wrap example
 sh SCRIPTS/cmd_org_run.sh test python3 SCRIPTS/build_tests.py --run
+sh SCRIPTS/cmd_org_run.sh test_python python3 -m unittest discover -s TESTS/SPECTRUM
 #+END_SRC
 
 * STANDALONE
@@ -53,6 +54,20 @@ sh SCRIPTS/cmd_org_run.sh test python3 SCRIPTS/build_tests.py --run
 #+KIND: prototype
 #+BEGIN_SRC sh :results output verbatim :wrap example
 sh SCRIPTS/cmd_org_run.sh standalone python3 SCRIPTS/build_standalone.py
+#+END_SRC
+
+* SPECTRUM
+#+DESC: RD_DSP_Standalone renders MIDI 69 to BUILD/Synth_Spectrum.wav / print_wav_spectrum.py prints its rfft peaks
+#+PLAIN: Plays one note through the synth and lists the loudest frequencies in the sound.
+#+OUTPUT: BUILD/Synth_Spectrum.wav and a table of hertz and dB in the block results
+#+NEXT: change --midi or --seconds and run it again
+#+NAME: spectrum
+#+KIND: test
+#+BEGIN_SRC sh :results output verbatim :wrap example
+set -e
+sh SCRIPTS/cmd_org_run.sh standalone python3 SCRIPTS/build_standalone.py
+BUILD/RD_DSP_Standalone --midi 69 --seconds 1 --out BUILD/Synth_Spectrum.wav
+python3 SCRIPTS/print_wav_spectrum.py BUILD/Synth_Spectrum.wav --peaks 10
 #+END_SRC
 
 * REGEN_SOURCE

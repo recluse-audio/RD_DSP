@@ -15,6 +15,7 @@ set(TEST_SOURCES
     TESTS/RANGE/test_Range.cpp
     TESTS/RD_BUFFER/test_BufferFiller.cpp
     TESTS/RD_BUFFER/test_RD_Buffer.cpp
+    TESTS/STANDALONE/test_SynthRender.cpp
     TESTS/SYNTH/test_Synth.cpp
     TESTS/SYNTH/test_SynthVoice.cpp
     TESTS/WAVEFORM/test_WaveFactory.cpp

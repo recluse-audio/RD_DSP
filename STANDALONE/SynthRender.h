@@ -9,6 +9,18 @@
 
 namespace rd_dsp_standalone
 {
-void renderSynthNote(rd_dsp::RD_Buffer& buffer, double sampleRate, int midiNote);
+// noteOffSeconds below zero - first note never released
+// secondMidiNote below zero - no second note at noteOffSeconds
+struct SynthRenderSettings
+{
+    int midiNote = 69;
+    int secondMidiNote = -1;
+    double noteOffSeconds = -1.0;
+    float attackSeconds = 0.01f;
+    float releaseSeconds = 0.2f;
+    int numVoices = 1;
+};
+
+void renderSynthNotes(rd_dsp::RD_Buffer& buffer, double sampleRate, const SynthRenderSettings& settings);
 bool writeWavFile(const rd_dsp::RD_Buffer& buffer, int sampleRate, const std::string& path);
 }

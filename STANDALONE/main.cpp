@@ -1,5 +1,6 @@
-// RD_DSP_Standalone - renders one Synth note to WAV file
-// SPECTRUM block in .cmd_project/CMD.org - runs it / then runs print_wav_spectrum.py
+// RD_DSP_Standalone - renders one or two Synth notes to WAV file
+// SPECTRUM block in .cmd_project/CMD.org - runs it / then print_wav_spectrum.py
+// plot_wav_spectrum.py - reruns it on every Slider change
 
 #include "SynthRender.h"
 
@@ -8,7 +9,7 @@
 
 int main(int argc, char* argv[])
 {
-    int midiNote = 69;
+    rd_dsp_standalone::SynthRenderSettings settings;
     double seconds = 1.0;
     int sampleRate = 44100;
     std::string outPath = "BUILD/Synth_Spectrum.wav";
@@ -19,7 +20,27 @@ int main(int argc, char* argv[])
         const std::string value = argv[argIndex + 1];
         if (flag == "--midi")
         {
-            midiNote = std::stoi(value);
+            settings.midiNote = std::stoi(value);
+        }
+        else if (flag == "--second-midi")
+        {
+            settings.secondMidiNote = std::stoi(value);
+        }
+        else if (flag == "--note-off")
+        {
+            settings.noteOffSeconds = std::stod(value);
+        }
+        else if (flag == "--attack")
+        {
+            settings.attackSeconds = std::stof(value);
+        }
+        else if (flag == "--release")
+        {
+            settings.releaseSeconds = std::stof(value);
+        }
+        else if (flag == "--voices")
+        {
+            settings.numVoices = std::stoi(value);
         }
         else if (flag == "--seconds")
         {
@@ -44,7 +65,7 @@ int main(int argc, char* argv[])
     const double totalSamples = seconds * sampleRate;
     const int numSamples = static_cast<int>(totalSamples);
     rd_dsp::RD_Buffer buffer(1, numSamples);
-    rd_dsp_standalone::renderSynthNote(buffer, sampleRate, midiNote);
+    rd_dsp_standalone::renderSynthNotes(buffer, sampleRate, settings);
 
     const char* outPathText = outPath.c_str();
     const bool written = rd_dsp_standalone::writeWavFile(buffer, sampleRate, outPath);

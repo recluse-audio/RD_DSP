@@ -19,25 +19,50 @@ static void writeLittleEndianBytes(std::ofstream& file, std::uint32_t value, int
     }
 }
 
-void renderSynthNote(rd_dsp::RD_Buffer& buffer, double sampleRate, int midiNote)
+void renderSynthNotes(rd_dsp::RD_Buffer& buffer, double sampleRate, const SynthRenderSettings& settings)
 {
     constexpr int kBlockSize = 512;
     rd_dsp::Synth synth;
+    synth.setNumVoices(settings.numVoices);
     synth.prepare(sampleRate, kBlockSize);
-    synth.noteOn(midiNote, 1.0f);
+    rd_dsp::ADSR& adsr = synth.getADSR();
+    adsr.setAttackSeconds(settings.attackSeconds);
+    adsr.setReleaseSeconds(settings.releaseSeconds);
+    synth.noteOn(settings.midiNote, 1.0f);
 
     const int numChannels = buffer.getNumChannels();
     const int numSamples = buffer.getNumSamples();
     std::vector<float*> blockPointers(numChannels);
     float** blockPointerArray = blockPointers.data();
 
+    int noteOffSample = -1;
+    if (settings.noteOffSeconds >= 0.0)
+    {
+        const double noteOffPosition = settings.noteOffSeconds * sampleRate;
+        noteOffSample = static_cast<int>(noteOffPosition);
+    }
+
     int startSample = 0;
     while (startSample < numSamples)
     {
+        if (startSample == noteOffSample)
+        {
+            synth.noteOff(settings.midiNote, 0.0f);
+            if (settings.secondMidiNote >= 0)
+            {
+                synth.noteOn(settings.secondMidiNote, 1.0f);
+            }
+        }
         int blockLength = numSamples - startSample;
         if (blockLength > kBlockSize)
         {
             blockLength = kBlockSize;
+        }
+        // block ends at noteOffSample - noteOff() lands on exact sample
+        const int blockEnd = startSample + blockLength;
+        if (startSample < noteOffSample && blockEnd > noteOffSample)
+        {
+            blockLength = noteOffSample - startSample;
         }
         for (int channel = 0; channel < numChannels; channel++)
         {

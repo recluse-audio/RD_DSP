@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <cmath>
 #include <cstdint>
 #include <fstream>
 #include <string>
@@ -12,12 +13,13 @@
 #define RD_DSP_TESTS_DIR "."
 #endif
 
-TEST_CASE("renderSynthNote renders MIDI 69 at 440 Hz for one second", "[SynthRender]")
+TEST_CASE("renderSynthNotes renders MIDI 69 at 440 Hz for one second", "[SynthRender]")
 {
     constexpr double kSampleRate = 44100.0;
     constexpr int kNumSamples = 44100;
     rd_dsp::RD_Buffer buffer(1, kNumSamples);
-    rd_dsp_standalone::renderSynthNote(buffer, kSampleRate, 69);
+    rd_dsp_standalone::SynthRenderSettings settings;
+    rd_dsp_standalone::renderSynthNotes(buffer, kSampleRate, settings);
 
     int risingZeroCrossings = 0;
     for (int sampleIndex = 1; sampleIndex < kNumSamples; sampleIndex++)
@@ -71,4 +73,45 @@ TEST_CASE("writeWavFile writes a 16-bit PCM header and four samples", "[SynthRen
     CHECK(readLittleEndianInt16(bytes, 46) == 16384);
     CHECK(readLittleEndianInt16(bytes, 48) == -16384);
     CHECK(readLittleEndianInt16(bytes, 50) == 32767);
+}
+
+static float findLoudestMagnitude(const rd_dsp::RD_Buffer& buffer, int startSample, int endSample)
+{
+    float loudest = 0.0f;
+    for (int sampleIndex = startSample; sampleIndex < endSample; sampleIndex++)
+    {
+        const float sample = buffer.getSample(0, sampleIndex);
+        const float magnitude = std::fabs(sample);
+        if (magnitude > loudest)
+        {
+            loudest = magnitude;
+        }
+    }
+    return loudest;
+}
+
+TEST_CASE("renderSynthNotes releases the first note at noteOffSeconds", "[SynthRender]")
+{
+    rd_dsp::RD_Buffer buffer(1, 44100);
+    rd_dsp_standalone::SynthRenderSettings settings;
+    settings.noteOffSeconds = 0.25;
+    settings.releaseSeconds = 0.25;
+    rd_dsp_standalone::renderSynthNotes(buffer, 44100.0, settings);
+    const float loudestBeforeNoteOff = findLoudestMagnitude(buffer, 0, 11025);
+    const float loudestAfterRelease = findLoudestMagnitude(buffer, 22050, 44100);
+    CHECK(loudestBeforeNoteOff > 0.5f);
+    CHECK(loudestAfterRelease == 0.0f);
+}
+
+TEST_CASE("renderSynthNotes starts secondMidiNote at noteOffSeconds", "[SynthRender]")
+{
+    rd_dsp::RD_Buffer buffer(1, 44100);
+    rd_dsp_standalone::SynthRenderSettings settings;
+    settings.secondMidiNote = 72;
+    settings.noteOffSeconds = 0.25;
+    settings.releaseSeconds = 0.25;
+    settings.numVoices = 4;
+    rd_dsp_standalone::renderSynthNotes(buffer, 44100.0, settings);
+    const float loudestAfterRelease = findLoudestMagnitude(buffer, 22050, 44100);
+    CHECK(loudestAfterRelease > 0.5f);
 }

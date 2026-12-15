@@ -57,10 +57,10 @@ sh SCRIPTS/cmd_org_run.sh standalone python3 SCRIPTS/build_standalone.py
 #+END_SRC
 
 * SPECTRUM
-#+DESC: RD_DSP_Standalone renders MIDI 69 to BUILD/Synth_Spectrum.wav / print_wav_spectrum.py prints its rfft peaks
-#+PLAIN: Plays one note through the synth and lists the loudest frequencies in the sound.
-#+OUTPUT: BUILD/Synth_Spectrum.wav and a table of hertz and dB in the block results
-#+NEXT: change --midi or --seconds and run it again
+#+DESC: RD_DSP_Standalone renders MIDI 69 / print_wav_spectrum.py prints peaks / plot_wav_spectrum.py saves PNG / opens window
+#+PLAIN: Plays two overlapping synth notes into a window that marks every click.
+#+OUTPUT: BUILD/Synth_Spectrum.wav / hertz and dB table / BUILD/Synth_Spectrum.png / matplotlib window
+#+NEXT: drag a slider to render again / BUILD/Synth_Spectrum.png follows each render
 #+NAME: spectrum
 #+KIND: test
 #+BEGIN_SRC sh :results output verbatim :wrap example
@@ -68,6 +68,8 @@ set -e
 sh SCRIPTS/cmd_org_run.sh standalone python3 SCRIPTS/build_standalone.py
 BUILD/RD_DSP_Standalone --midi 69 --seconds 1 --out BUILD/Synth_Spectrum.wav
 python3 SCRIPTS/print_wav_spectrum.py BUILD/Synth_Spectrum.wav --peaks 10
+python3 SCRIPTS/plot_wav_spectrum.py BUILD/Synth_Spectrum.wav --midi 69 --second-midi 72 --seconds 3 \
+    --note-off 0.8 --attack 0.5 --release 1.0 --voices 4 --save BUILD/Synth_Spectrum.png
 #+END_SRC
 
 * REGEN_SOURCE

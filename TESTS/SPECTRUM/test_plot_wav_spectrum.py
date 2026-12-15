@@ -80,11 +80,15 @@ class DrawNoteEventsTest(unittest.TestCase):
         axes = figure.add_subplot()
         settings = create_settings()
         plot_wav_spectrum.draw_note_events(axes, settings)
+        event_axis = axes.child_axes[0]
+        tick_labels = event_axis.get_xticklabels()
         label_texts = []
-        for text_artist in axes.texts:
+        for text_artist in tick_labels:
             text = text_artist.get_text()
             label_texts.append(text)
+        release_span_count = len(axes.patches)
         self.assertEqual(label_texts, ["69 on", "69 off / 72 on", "69 release ends"])
+        self.assertEqual(release_span_count, 1)
         plt.close(figure)
 
 
@@ -155,5 +159,5 @@ class RedrawSpectrumWindowTest(unittest.TestCase):
             png_written = png_path.exists()
         jump_title = window.second_difference_axes.get_title(loc="left")
         self.assertTrue(png_written)
-        self.assertFalse(jump_title.endswith("/ 0 clicks found"))
+        self.assertTrue(jump_title.endswith("/ 0 clicks found"))
         plt.close(window.figure)

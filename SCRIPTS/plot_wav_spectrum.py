@@ -98,7 +98,8 @@ def draw_waveform(axes: Axes, samples: np.ndarray, sample_rate: int, jump_indice
     axes.vlines(jump_seconds, -1.0, 1.0, colors="red", linewidth=0.8)
     axes.set_ylim(-1.0, 1.0)
     axes.set_ylabel("amplitude")
-    axes.set_title("Waveform / blue outline is loudness over time / red line is a click", fontsize=9, loc="left")
+    axes.set_title("Waveform / blue outline is loudness over time / red line is a click", fontsize=9, loc="left",
+                   pad=20)
 
 
 def draw_note_events(axes: Axes, settings: RenderSettings) -> None:
@@ -109,9 +110,11 @@ def draw_note_events(axes: Axes, settings: RenderSettings) -> None:
         f"{settings.midi_note} off / {settings.second_midi_note} on",
         f"{settings.midi_note} release ends",
     ]
-    for seconds, label in zip(event_seconds, event_labels):
+    for seconds in event_seconds:
         axes.axvline(seconds, color="gray", linestyle="--", linewidth=0.8)
-        axes.text(seconds, 0.9, label, fontsize=8, color="black", backgroundcolor="white")
+    axes.axvspan(settings.note_off_seconds, release_end_seconds, color="orange", alpha=0.15)
+    event_axis = axes.secondary_xaxis("top")
+    event_axis.set_xticks(event_seconds, labels=event_labels, fontsize=8)
 
 
 def draw_second_difference(axes: Axes, second_difference: np.ndarray, sample_rate: int,

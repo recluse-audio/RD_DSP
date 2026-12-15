@@ -21,6 +21,9 @@ Synth::~Synth() = default;
 void Synth::prepare (double sampleRate, int maxBlockSize)
 {
     mSampleRate = sampleRate; mBlockSize = maxBlockSize;
+    const double rampSamples = kMultiVoiceGainRampSeconds * sampleRate;
+    const double gainIncrement = 1.0 / rampSamples;
+    mMultiVoiceGainIncrement = static_cast<float> (gainIncrement);
     for(auto& voice : mSynthVoices)
         voice.prepare(sampleRate, maxBlockSize);
 }
@@ -43,14 +46,34 @@ void Synth::process (const float* const* readPointers, float* const* writePointe
             voice.process(readPointers, writePointers, numChannels, numSamples);
     }
 
-    float multiVoiceGain = getMultiVoiceGainScaleFactor();
+    _applySmoothedGainScaling (writePointers, numChannels, numSamples);
+}
 
-    for(int ch = 0; ch < numChannels; ch++)
+void Synth::_applySmoothedGainScaling (float* const* writePointers, int numChannels, int numSamples)
+{
+    const float targetGain = getMultiVoiceGainScaleFactor();
+
+    for (int sampleIndex = 0; sampleIndex < numSamples; sampleIndex++)
     {
-        float* channel = writePointers[ch];
-        for(int sampleIndex = 0; sampleIndex < numSamples; sampleIndex++)
+        if (mMultiVoiceGain < targetGain)
         {
-            channel[sampleIndex] *= multiVoiceGain;
+            mMultiVoiceGain += mMultiVoiceGainIncrement;
+            if (mMultiVoiceGain > targetGain)
+            {
+                mMultiVoiceGain = targetGain;
+            }
+        }
+        else if (mMultiVoiceGain > targetGain)
+        {
+            mMultiVoiceGain -= mMultiVoiceGainIncrement;
+            if (mMultiVoiceGain < targetGain)
+            {
+                mMultiVoiceGain = targetGain;
+            }
+        }
+        for (int ch = 0; ch < numChannels; ch++)
+        {
+            writePointers[ch][sampleIndex] *= mMultiVoiceGain;
         }
     }
 }

@@ -958,3 +958,92 @@ TEST_CASE ("SynthVoice::_stopOscillatorsWhenEnvelopeOff stops every modulator", 
     CHECK (firstIsRunning == false);
     CHECK (secondIsRunning == false);
 }
+
+static float findLargestSecondDifference (const rd_dsp::RD_Buffer& buffer, int startSample, int endSample)
+{
+    float largest = 0.0f;
+    for (int sampleIndex = startSample + 1; sampleIndex < endSample - 1; sampleIndex++)
+    {
+        const float previous = buffer.getSample (0, sampleIndex - 1);
+        const float current = buffer.getSample (0, sampleIndex);
+        const float next = buffer.getSample (0, sampleIndex + 1);
+        const float bend = next - 2.0f * current + previous;
+        const float secondDifference = std::fabs (bend);
+        if (secondDifference > largest)
+        {
+            largest = secondDifference;
+        }
+    }
+    return largest;
+}
+
+static float findLoudestMagnitude (const rd_dsp::RD_Buffer& buffer, int startSample, int endSample)
+{
+    float loudest = 0.0f;
+    for (int sampleIndex = startSample; sampleIndex < endSample; sampleIndex++)
+    {
+        const float sample = buffer.getSample (0, sampleIndex);
+        const float magnitude = std::fabs (sample);
+        if (magnitude > loudest)
+        {
+            loudest = magnitude;
+        }
+    }
+    return loudest;
+}
+
+static void processInBlocks (rd_dsp::Synth& synth, rd_dsp::RD_Buffer& buffer, int startSample, int endSample)
+{
+    constexpr int kBlockSize = 512;
+    float* channelStart = buffer.getWritePointer (0);
+    int blockStart = startSample;
+    while (blockStart < endSample)
+    {
+        int blockLength = endSample - blockStart;
+        if (blockLength > kBlockSize)
+        {
+            blockLength = kBlockSize;
+        }
+        float* blockPointer = channelStart + blockStart;
+        synth.process (&blockPointer, &blockPointer, 1, blockLength);
+        blockStart += blockLength;
+    }
+}
+
+TEST_CASE ("Synth::process ramps gain with no click when a second note starts", "[Synth]")
+{
+    rd_dsp::Synth synth;
+    synth.setNumVoices (4);
+    synth.prepare (44100.0, 512);
+    synth.getADSR().setAttackSeconds (0.5f);
+    synth.getADSR().setReleaseSeconds (1.0f);
+    rd_dsp::RD_Buffer buffer (1, 44100);
+    synth.noteOn (69, 1.0f);
+    processInBlocks (synth, buffer, 0, 35280);
+    synth.noteOn (72, 1.0f);
+    processInBlocks (synth, buffer, 35280, 44100);
+    const float steadyLargest = findLargestSecondDifference (buffer, 30000, 35000);
+    const float noteOnLargest = findLargestSecondDifference (buffer, 35000, 36000);
+    const float twoVoiceLoudest = findLoudestMagnitude (buffer, 36000, 37000);
+    CHECK (noteOnLargest < 2.0f * steadyLargest);
+    CHECK (twoVoiceLoudest < 0.5f);
+}
+
+TEST_CASE ("Synth::process ramps gain with no click when a release ends", "[Synth]")
+{
+    rd_dsp::Synth synth;
+    synth.setNumVoices (4);
+    synth.prepare (44100.0, 512);
+    synth.getADSR().setReleaseSeconds (0.2f);
+    rd_dsp::RD_Buffer buffer (1, 44100);
+    synth.noteOn (69, 1.0f);
+    synth.noteOn (72, 1.0f);
+    processInBlocks (synth, buffer, 0, 22050);
+    synth.noteOff (69, 0.0f);
+    processInBlocks (synth, buffer, 22050, 44100);
+    const float steadyLargest = findLargestSecondDifference (buffer, 36000, 44000);
+    const float releaseEndLargest = findLargestSecondDifference (buffer, 30000, 32000);
+    const float twoVoiceLoudest = findLoudestMagnitude (buffer, 29000, 30500);
+    CHECK (releaseEndLargest < 2.0f * steadyLargest);
+    CHECK (twoVoiceLoudest < 0.5f);
+}

@@ -60,6 +60,7 @@ public:
 private:
 friend class SynthTester;
     void _applyModulatorSettings(SynthVoice& voice);
+    void _applySmoothedGainScaling (float* const* writePointers, int numChannels, int numSamples);
 
     std::unique_ptr<Wavetable> mWavetable;
     std::unique_ptr<ADSR> mADSR;
@@ -72,6 +73,12 @@ friend class SynthTester;
     double mSampleRate = 48000.0;
     int mBlockSize = 512;
     std::uint64_t mNextVoiceAge = 0;
+
+    // full 0 to 1 change of mMultiVoiceGain takes this time
+    static constexpr double kMultiVoiceGainRampSeconds = 0.01;
+    // prepare() sets it / _applySmoothedGainScaling() moves mMultiVoiceGain by it per sample
+    float mMultiVoiceGainIncrement = 1.0f / 480.0f;
+    float mMultiVoiceGain = 1.0f;
 
     SynthVoice* _findFreeVoice();
     SynthVoice* _findActiveVoice(int midiNoteNumber);
